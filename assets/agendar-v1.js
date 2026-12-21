@@ -1,7 +1,8 @@
-// Agendamento da Versão A: dia, horário, nome e WhatsApp. Versão de teste, sem banco e sem envio.
+// Agendamento da Versão A: serviço, dia, horário, nome e WhatsApp. Versão de teste, sem banco e sem envio.
 // Escrito à mão (a fonte da Versão A não existe, só os arquivos compilados).
 import { n as interop } from './rolldown-runtime-Dl_DZoUm.js'
 import { C as jsxRt, w as reactFactory, i as useNavigate, r as useLocation } from './versao-Ccra9Y7O-v5.js'
+import { t as useDados } from './useInicio-Co02Khnp-v5.js'
 
 const React = interop(reactFactory(), 1)
 const J = jsxRt()
@@ -25,8 +26,8 @@ const marcados = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) ||
 /* Ocupação de exemplo: sempre a mesma para o mesmo dia e hora. */
 const ocupadoExemplo = (dia, m) => {
   let x = 0
-  for (const c of `${chaveDia(dia)} ${m}`) x = (x * 31 + c.charCodeAt(0)) >>> 0
-  return x % 100 < 38
+  for (const c of `${chaveDia(dia)} ${Math.floor(m / 60)}`) x = (x * 31 + c.charCodeAt(0)) >>> 0
+  return x % 100 < 28
 }
 
 function livres(dia, duracao, agora) {
@@ -46,12 +47,8 @@ function livres(dia, duracao, agora) {
   return lista
 }
 
-function servicoEscolhido(busca) {
-  try {
-    const id = new URLSearchParams(busca).get('servico')
-    return JSON.parse(localStorage.getItem('jcv-demo-v1')).servicos.find((s) => s.id === id) || null
-  } catch { return null }
-}
+const tempo = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`)
+const preco = (c) => `R$ ${(c / 100).toLocaleString('pt-BR')}`
 
 const mascara = (v) => {
   const n = v.replace(/\D/g, '').slice(0, 11)
@@ -67,7 +64,7 @@ const CSS = `
 .ag-topo{display:flex;align-items:center;justify-content:space-between;height:64px}
 .ag-voltar{min-height:44px;font-size:15px;font-weight:600;color:#a9a59c}
 .ag-passo{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#a9a59c}
-.ag-barra{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ag-barra{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ag-barra i{height:2px;background:rgba(246,244,239,.14);transition:background .4s}
 .ag-barra i[data-on]{background:#d7a45a}
 .ag h1{margin-top:32px;font-size:34px;line-height:1.05;letter-spacing:-.03em;font-weight:680}
@@ -83,6 +80,11 @@ const CSS = `
 .ag-dia{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:96px;gap:2px}
 .ag-dia b{font-size:32px;line-height:1.05;font-weight:680;font-variant-numeric:tabular-nums}
 .ag-dia span{font-size:13px;color:#a9a59c}
+.ag-lista{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.ag-servico{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px;padding:12px 18px;text-align:left}
+.ag-servico b{display:block;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.ag-servico span{display:block;font-size:14px;color:#a9a59c}
+.ag-servico em{font-style:normal;font-size:20px;font-weight:650;color:#d7a45a;white-space:nowrap}
 .ag-hora{min-height:60px;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
 .ag-mais{width:100%;margin-top:20px;min-height:52px;border:1px solid rgba(246,244,239,.3);border-radius:6px;font-size:15px;font-weight:600}
 .ag-resumo{margin-top:24px;border:1px solid rgba(215,164,90,.45);border-radius:6px;padding:18px 20px}
@@ -101,10 +103,12 @@ const CSS = `
 export default function Agendar() {
   const navegar = useNavigate()
   const { search } = useLocation()
-  const servico = React.useMemo(() => servicoEscolhido(search), [search])
+  const { servicos } = useDados('a')
+  const [idServico, setIdServico] = React.useState(() => new URLSearchParams(search).get('servico'))
+  const servico = servicos.find((s) => s.id === idServico) || null
   const duracao = servico ? servico.duracaoMin : 30
   const [agora] = React.useState(() => new Date())
-  const [passo, setPasso] = React.useState(1)
+  const [passo, setPasso] = React.useState(() => (new URLSearchParams(search).get('servico') ? 2 : 1))
   const [dia, setDia] = React.useState(null)
   const [ini, setIni] = React.useState(null)
   const [quantos, setQuantos] = React.useState(12)
@@ -124,25 +128,36 @@ export default function Agendar() {
   const periodos = [['Manhã', 0, 720], ['Tarde', 720, 1080], ['Noite', 1080, 1440]]
   const pronto = nome.trim().length >= 2 && zap.replace(/\D/g, '').length === 11
 
-  const voltar = () => (passo === 1 || passo === 4 ? navegar('/') : setPasso(passo - 1))
+  const voltar = () => (passo === 1 || passo === 5 ? navegar('/') : setPasso(passo - 1))
 
   const confirmar = (ev) => {
     ev.preventDefault()
     if (!pronto) return
     if (!livres(dia, duracao, new Date()).includes(ini)) {
-      setIni(null); setAviso('Esse horário acabou de sair. Escolha outro.'); setPasso(2)
+      setIni(null); setAviso('Esse horário acabou de sair. Escolha outro.'); setPasso(3)
       return
     }
     try { localStorage.setItem(CHAVE, JSON.stringify([...marcados(), { dia: chaveDia(dia), ini, duracao }])) } catch {}
-    setPasso(4)
+    setPasso(5)
   }
 
   const titulo = (t, sub) => [h('h1', { key: 't' }, t), sub && h('p', { key: 's', className: 'ag-sub' }, sub)]
 
   let miolo
-  if (passo === 1)
+  if (passo === 1 || !servico)
     miolo = [
-      ...titulo('Que dia fica bom?', servico ? `${servico.nome}. Só aparecem dias com horário livre.` : 'Só aparecem dias com horário livre.'),
+      ...titulo('O que vamos fazer?', 'O tempo de cada serviço fica reservado para você.'),
+      h('div', { key: 'l', className: 'ag-lista' }, ...servicos.map((s) =>
+        h('button', {
+          key: s.id, type: 'button', className: 'ag-botao ag-servico', 'aria-pressed': s.id === idServico,
+          onClick: () => { setIdServico(s.id); setDia(null); setIni(null); setAviso(''); setPasso(2) },
+        },
+          h('div', null, h('b', null, s.nome), h('span', null, tempo(s.duracaoMin))),
+          h('em', null, preco(s.precoCentavos))))),
+    ]
+  else if (passo === 2)
+    miolo = [
+      ...titulo('Que dia fica bom?', `${servico.nome}, ${tempo(duracao)}. Só aparecem dias com horário livre.`),
       ...meses.map((m) =>
         h('section', { key: m },
           h('h2', null, MESES[m]),
@@ -150,14 +165,14 @@ export default function Agendar() {
             h('button', {
               key: chaveDia(d), type: 'button', className: 'ag-botao ag-dia', 'aria-label': porExtenso(d),
               'aria-pressed': !!dia && chaveDia(dia) === chaveDia(d),
-              onClick: () => { setDia(d); setIni(null); setAviso(''); setPasso(2) },
+              onClick: () => { setDia(d); setIni(null); setAviso(''); setPasso(3) },
             },
               h('span', null, chaveDia(d) === chaveDia(agora) ? 'hoje' : SEMANA[d.getDay()]),
               h('b', null, d.getDate()),
               h('span', null, MESES[d.getMonth()].slice(0, 3))))))),
       quantos < 36 && h('button', { key: 'mais', type: 'button', className: 'ag-mais', onClick: () => setQuantos(quantos + 12) }, 'Ver mais dias'),
     ]
-  else if (passo === 2)
+  else if (passo === 3)
     miolo = [
       ...titulo('Qual horário?', porExtenso(dia).replace(/^./, (c) => c.toUpperCase())),
       aviso && h('p', { key: 'a', role: 'alert', className: 'ag-sub' }, aviso),
@@ -168,15 +183,16 @@ export default function Agendar() {
           h('div', { className: 'ag-grade' }, ...lista.map((m) =>
             h('button', {
               key: m, type: 'button', className: 'ag-botao ag-hora', 'aria-pressed': ini === m,
-              onClick: () => { setIni(m); setAviso(''); setPasso(3) },
+              onClick: () => { setIni(m); setAviso(''); setPasso(4) },
             }, hora(m)))))
       }),
     ]
   else {
     const resumo = h('div', { key: 'r', className: 'ag-resumo' },
       h('strong', null, `${porExtenso(dia).replace(/^./, (c) => c.toUpperCase())}`),
-      h('span', null, `às ${hora(ini)}${servico ? ` · ${servico.nome}` : ''}`))
-    miolo = passo === 3
+      h('span', null, `das ${hora(ini)} às ${hora(ini + duracao)}`),
+      h('span', null, `${servico.nome} · ${preco(servico.precoCentavos)}`))
+    miolo = passo === 4
       ? [
           ...titulo('Para confirmar', 'Seu nome e WhatsApp.'),
           resumo,
@@ -199,8 +215,8 @@ export default function Agendar() {
     h('style', null, CSS),
     h('div', { className: 'ag-col' },
       h('div', { className: 'ag-topo' },
-        h('button', { type: 'button', className: 'ag-voltar', onClick: voltar }, passo === 4 ? '‹ Início' : '‹ Voltar'),
-        passo < 4 && h('span', { className: 'ag-passo' }, `${passo} de 3`)),
-      passo < 4 && h('div', { className: 'ag-barra', 'aria-hidden': true }, ...[1, 2, 3].map((n) => h('i', { key: n, 'data-on': n <= passo || undefined }))),
+        h('button', { type: 'button', className: 'ag-voltar', onClick: voltar }, passo === 5 ? '‹ Início' : '‹ Voltar'),
+        passo < 5 && h('span', { className: 'ag-passo' }, `${passo} de 4`)),
+      passo < 5 && h('div', { className: 'ag-barra', 'aria-hidden': true }, ...[1, 2, 3, 4].map((n) => h('i', { key: n, 'data-on': n <= passo || undefined }))),
       h('div', { key: passo, className: 'ag-miolo' }, ...miolo)))
 }
