@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#131313">
+<title>JCV · Todas as telas (teste)</title>
+<link rel="stylesheet" href="../painel/fontes.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#131313;color:#f6f4ef;font-family:'Instrument Sans Variable',system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:0 20px calc(48px + env(safe-area-inset-bottom))}
+main{max-width:960px;margin:0 auto}
+.marca{width:92px;height:42px;margin-top:28px;background:#d7a45a;-webkit-mask:url(../assets/marca/jcv-letras.svg) left center/contain no-repeat;mask:url(../assets/marca/jcv-letras.svg) left center/contain no-repeat}
+h1{font-size:clamp(40px,11vw,64px);line-height:1.02;letter-spacing:-.04em;margin-top:36px}
+h1 span{display:block;color:#d7a45a}
+header p{font-size:17px;color:#a9a59c;margin-top:16px;max-width:34ch;line-height:1.45}
+.visoes{display:grid;gap:40px;margin-top:40px}
+@media(min-width:760px){.visoes{grid-template-columns:1fr 1fr;gap:28px;align-items:start}}
+h2{font-size:26px;letter-spacing:-.025em}
+h2+p{font-size:15px;color:#a9a59c;margin-top:4px}
+.entrar{display:flex;align-items:center;justify-content:center;min-height:58px;margin-top:18px;border-radius:10px;background:#d7a45a;color:#131313;font-size:17px;font-weight:650;text-decoration:none}
+.gerente .entrar{background:#f6f4ef}
+ul{list-style:none;margin-top:12px;border-radius:14px;background:#1c1b19;overflow:hidden}
+li+li{border-top:1px solid rgb(246 244 239/.11)}
+li a{display:flex;align-items:center;gap:12px;min-height:66px;padding:12px 18px;color:inherit;text-decoration:none}
+li a:active{background:#262421}
+li b{display:block;font-size:17px;font-weight:600}
+li small{display:block;font-size:13px;color:#a9a59c;margin-top:2px}
+li i{margin-left:auto;font-style:normal;font-size:22px;color:#d7a45a}
+a:focus-visible{outline:2px solid #d7a45a;outline-offset:-2px}
+footer{margin-top:40px;font-size:13px;color:#a9a59c;line-height:1.5;max-width:60ch}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="marca" role="img" aria-label="JCV"></div>
+  <h1>Olá, Jonas. <span>Escolha a visão.</span></h1>
+  <p>Aqui estão todas as telas do site e do painel da barbearia.</p>
+</header>
+<div class="visoes">
+  <section aria-labelledby="c">
+    <h2 id="c">Visão do cliente</h2>
+    <p>O que a pessoa vê no celular</p>
+    <a class="entrar" href="../">Entrar como cliente</a>
+    <ul>
+      <li><a href="../#inicio"><span><b>Abertura</b><small>A primeira tela do site</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../#servicos"><span><b>Nossos serviços</b><small>Preços e duração</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../#cortes"><span><b>Cortes no Instagram</b><small>Fotos do trabalho</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../#sobre"><span><b>Sobre nós</b><small>A barbearia e as dúvidas comuns</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../#avaliacoes"><span><b>Avaliações</b><small>O que dizem no Google</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../#como-chegar"><span><b>Onde estamos</b><small>Mapa e horários</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../#agendar"><span><b>Agendar horário</b><small>Serviço, dia, horário e nome</small></span><i aria-hidden="true">›</i></a></li>
+    </ul>
+  </section>
+  <section class="gerente" aria-labelledby="g">
+    <h2 id="g">Visão do gerente</h2>
+    <p>O que só a barbearia usa</p>
+    <a class="entrar" href="../painel/">Entrar como gerente</a>
+    <ul>
+      <li><a href="../painel/#agenda"><span><b>Agenda</b><small>O dia, marcar cliente, atendido e falta</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../painel/#caixa"><span><b>Caixa</b><small>Quanto entrou no dia, na semana e no mês</small></span><i aria-hidden="true">›</i></a></li>
+      <li><a href="../painel/#ajustes"><span><b>Ajustes</b><small>Serviços, preços e horário de funcionamento</small></span><i aria-hidden="true">›</i></a></li>
+    </ul>
+  </section>
+</div>
+<footer>Versão de teste: clientes e valores são inventados e nenhuma mensagem é enviada. Para ver um agendamento chegar na agenda, marque como cliente e depois entre como gerente neste mesmo aparelho.</footer>
+</main>
+<script>try{sessionStorage.setItem('jcv-guia','1')}catch{}</script>
+</body>
+</html>

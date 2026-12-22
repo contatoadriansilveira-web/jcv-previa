@@ -2,52 +2,16 @@
 // Escrito à mão (a fonte da Versão A não existe, só os arquivos compilados).
 import { n as interop } from './rolldown-runtime-Dl_DZoUm.js'
 import { C as jsxRt, w as reactFactory, i as useNavigate, r as useLocation } from './versao-Ccra9Y7O-v5.js'
-import { t as useDados } from './useInicio-Co02Khnp-v5.js'
+import { SEMANA, SEMANA_LONGA, MESES, ler, livres as vagas, marcar, hora, tempo, ymd } from './dados-v1.js'
 
 const React = interop(reactFactory(), 1)
 const J = jsxRt()
 const h = (tag, props, ...filhos) =>
   filhos.length > 1 ? J.jsxs(tag, { ...props, children: filhos }) : J.jsx(tag, { ...props, children: filhos[0] })
 
-/* Expediente que a própria página mostra em "Onde estamos". Trocar aqui quando o Jonas confirmar. */
-const EXPEDIENTE = { dias: [2, 3, 4, 5, 6], turnos: [['09:00', '12:00'], ['13:00', '20:00']], passo: 30, antecedencia: 60 }
-const CHAVE = 'jcv-versao-a-marcados'
-const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
-const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-
-const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
-const hora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-const chaveDia = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+const chaveDia = ymd
 const porExtenso = (d) => `${SEMANA_LONGA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`
-
-const marcados = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || [] } catch { return [] } }
-
-/* Ocupação de exemplo: sempre a mesma para o mesmo dia e hora. */
-const ocupadoExemplo = (dia, m) => {
-  let x = 0
-  for (const c of `${chaveDia(dia)} ${Math.floor(m / 60)}`) x = (x * 31 + c.charCodeAt(0)) >>> 0
-  return x % 100 < 28
-}
-
-function livres(dia, duracao, agora) {
-  if (!EXPEDIENTE.dias.includes(dia.getDay())) return []
-  const feitos = marcados().filter((x) => x.dia === chaveDia(dia))
-  const hoje = chaveDia(dia) === chaveDia(agora)
-  const minimo = agora.getHours() * 60 + agora.getMinutes() + EXPEDIENTE.antecedencia
-  const lista = []
-  for (const [abre, fecha] of EXPEDIENTE.turnos)
-    for (let m = min(abre); m + duracao <= min(fecha); m += EXPEDIENTE.passo) {
-      if (hoje && m < minimo) continue
-      let ok = true
-      for (let p = m; p < m + duracao; p += EXPEDIENTE.passo)
-        if (ocupadoExemplo(dia, p) || feitos.some((f) => p >= f.ini && p < f.ini + f.duracao)) ok = false
-      if (ok) lista.push(m)
-    }
-  return lista
-}
-
-const tempo = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`)
+const livres = (d, duracao, agora) => vagas(ymd(d), duracao, { cliente: true, agora })
 const preco = (c) => `R$ ${(c / 100).toLocaleString('pt-BR')}`
 
 const mascara = (v) => {
@@ -103,10 +67,10 @@ const CSS = `
 export default function Agendar() {
   const navegar = useNavigate()
   const { search } = useLocation()
-  const { servicos } = useDados('a')
+  const [servicos] = React.useState(() => ler().servicos.filter((x) => x.ativo))
   const [idServico, setIdServico] = React.useState(() => new URLSearchParams(search).get('servico'))
   const servico = servicos.find((s) => s.id === idServico) || null
-  const duracao = servico ? servico.duracaoMin : 30
+  const duracao = servico ? servico.duracao : 30
   const [agora] = React.useState(() => new Date())
   const [passo, setPasso] = React.useState(() => (new URLSearchParams(search).get('servico') ? 2 : 1))
   const [dia, setDia] = React.useState(null)
@@ -137,7 +101,7 @@ export default function Agendar() {
       setIni(null); setAviso('Esse horário acabou de sair. Escolha outro.'); setPasso(3)
       return
     }
-    try { localStorage.setItem(CHAVE, JSON.stringify([...marcados(), { dia: chaveDia(dia), ini, duracao }])) } catch {}
+    marcar({ dia: ymd(dia), ini, servico, nome: nome.trim(), zap, origem: 'site' })
     setPasso(5)
   }
 
@@ -152,8 +116,8 @@ export default function Agendar() {
           key: s.id, type: 'button', className: 'ag-botao ag-servico', 'aria-pressed': s.id === idServico,
           onClick: () => { setIdServico(s.id); setDia(null); setIni(null); setAviso(''); setPasso(2) },
         },
-          h('div', null, h('b', null, s.nome), h('span', null, tempo(s.duracaoMin))),
-          h('em', null, preco(s.precoCentavos))))),
+          h('div', null, h('b', null, s.nome), h('span', null, tempo(s.duracao))),
+          h('em', null, preco(s.preco))))),
     ]
   else if (passo === 2)
     miolo = [
@@ -191,7 +155,7 @@ export default function Agendar() {
     const resumo = h('div', { key: 'r', className: 'ag-resumo' },
       h('strong', null, `${porExtenso(dia).replace(/^./, (c) => c.toUpperCase())}`),
       h('span', null, `das ${hora(ini)} às ${hora(ini + duracao)}`),
-      h('span', null, `${servico.nome} · ${preco(servico.precoCentavos)}`))
+      h('span', null, `${servico.nome} · ${preco(servico.preco)}`))
     miolo = passo === 4
       ? [
           ...titulo('Para confirmar', 'Seu nome e WhatsApp.'),
